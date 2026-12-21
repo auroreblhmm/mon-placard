@@ -3,400 +3,549 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Mon Placard" />
   <title>Mon Placard</title>
   <style>
+    :root { --bg: #f5f5f7; --card: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --accent: #0071e3; --danger: #ff3b30; --ok: #34c759; --border: #e5e5ea; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 0 0 72px 0; background: #f5f5f7; color: #1d1d1f; }
-    header {
-      position: sticky; top: 0; z-index: 10;
-      background: #fff; border-bottom: 1px solid #e5e7eb;
-      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
-    }
-    header h1 { margin: 0; font-size: 18px; }
-    .btn {
-      background: #007aff; color: #fff; border: none; border-radius: 8px;
-      padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
-    }
-    .btn-secondary { background: #e5e7eb; color: #1d1d1f; }
-    .btn-success { background: #16a34a; color: #fff; }
-    .btn-danger { background: none; color: #dc2626; border: none; padding: 4px 8px; cursor: pointer; }
-    main { padding: 12px; max-width: 720px; margin: 0 auto; }
-    .card {
-      background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-    }
-    label { display: block; font-size: 12px; color: #6b7280; margin: 8px 0 4px; }
-    input[type="text"], input[type="number"], input[type="file"], select {
-      width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px;
-      font-size: 14px; background: #fff;
-    }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
-    .item-card {
-      background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
-      padding: 8px; text-align: center; font-size: 12px;
-    }
-    .item-card img { width: 100%; height: 90px; object-fit: contain; }
-    .nav-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
-      background: #fff; border-top: 1px solid #e5e7eb;
-      display: grid; grid-template-columns: repeat(4, 1fr); height: 60px;
-    }
-    .nav-bar button {
-      border: none; background: none; font-size: 13px; color: #6b7280;
-      font-weight: 500; cursor: pointer;
-    }
-    .nav-bar button.active { color: #007aff; font-weight: 700; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+    header { background: var(--card); padding: 14px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
+    .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 8px; margin-bottom: 3px; }
+    input, select, button { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); font-size: 0.95rem; background: #fff; }
+    button { background: var(--accent); color: #fff; border: none; font-weight: 600; cursor: pointer; margin-top: 10px; }
+    button.secondary { background: #e5e5ea; color: var(--text); }
+    button.danger { background: var(--danger); color: #fff; }
+    button.ok { background: var(--ok); color: #fff; }
+    button.small { padding: 6px 8px; font-size: 0.78rem; margin-top: 6px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .item-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; text-align: center; }
+    .item-card img { width: 100%; height: 120px; object-fit: contain; background: #fafafa; border-radius: 8px; }
+    .item-card.locked { border: 2px solid var(--accent); background: #f0f7ff; }
+    .item-title { font-weight: 600; font-size: 0.85rem; margin-top: 6px; }
+    .item-meta { font-size: 0.72rem; color: var(--muted); }
+    .badge { display: inline-block; background: #eee; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0 18px; }
+    .nav button { background: none; color: var(--muted); margin: 0; padding: 4px 10px; width: auto; font-size: 0.88rem; }
+    .nav button.active { color: var(--accent); font-weight: 700; }
+    .hidden { display: none; }
+    #status, #outfit-status { font-size: 0.82rem; color: var(--muted); margin-top: 8px; text-align: center; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal.hidden { display: none; }
+    .modal-content { background: #fff; border-radius: 14px; padding: 16px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
 
     /* Sudoku Packing */
     .sudoku-grid { display: grid; gap: 8px; margin-top: 12px; }
     .sudoku-grid.g3 { grid-template-columns: repeat(3, 1fr); }
     .sudoku-grid.g4 { grid-template-columns: repeat(4, 1fr); }
-    .sudoku-cell {
-      border: 1px solid #e5e7eb; border-radius: 10px; padding: 6px;
-      text-align: center; background: #fff;
-    }
-    .sudoku-cell.packed { border-color: #16a34a; background: #f0fdf4; }
-    .sudoku-cell img { width: 100%; height: 80px; object-fit: contain; }
-    .sudoku-cell-actions { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; }
-    .sudoku-cell-actions button { border: none; background: #f3f4f6; border-radius: 6px; padding: 3px 6px; cursor: pointer; }
-    .sudoku-note { font-size: 12px; color: #b45309; margin-top: 6px; }
-    .msg { font-size: 13px; margin-top: 8px; text-align: center; }
+    .sudoku-cell { border: 1px solid var(--border); border-radius: 10px; padding: 6px; text-align: center; background: var(--card); }
+    .sudoku-cell.packed { border: 2px solid var(--ok); background: #f0fdf4; }
+    .sudoku-cell img { width: 100%; height: 76px; object-fit: contain; background: #fafafa; border-radius: 6px; }
+    .sudoku-cell-actions { display: flex; justify-content: space-between; gap: 4px; margin-top: 4px; }
+    .sudoku-cell-actions button { margin: 0; padding: 4px; font-size: 0.78rem; background: #f2f2f7; color: var(--text); border-radius: 6px; }
+    .sudoku-note { font-size: 0.78rem; color: #b45309; margin-top: 6px; text-align: center; }
   </style>
 </head>
 <body>
   <header>
     <h1>Mon Placard</h1>
-    <button class="btn btn-secondary" onclick="showTab('valise')">Valise</button>
+    <span id="weather-badge" class="badge">Météo auto</span>
   </header>
 
-  <main>
-    <!-- Onglet Tenues -->
-    <section id="tab-tenues" class="tab">
+  <div class="container">
+    <!-- TENUES -->
+    <section id="tab-outfit">
       <div class="card">
-        <h2 style="margin-top:0;font-size:16px;">Idées de tenues</h2>
-        <p style="font-size:13px;color:#6b7280;margin:0 0 10px;">
-          Génère des tenues à partir de ton placard selon la météo.
-        </p>
-        <div class="grid-2">
-          <input type="number" id="outfit-temp" value="15" placeholder="Temp °C" />
-          <button class="btn" onclick="loadOutfits()">Générer</button>
+        <div class="row">
+          <div>
+            <label>Mode</label>
+            <select id="gen-mode">
+              <option value="complete">Meilleure tenue</option>
+              <option value="random">Aléatoire</option>
+            </select>
+          </div>
+          <div>
+            <label>Catégorie ciblée</label>
+            <select id="gen-cat">
+              <option value="">Tenue complète</option>
+              <option value="haut">Chercher un haut</option>
+              <option value="bas">Chercher un bas</option>
+              <option value="pull">Chercher un pull</option>
+              <option value="manteau">Chercher un manteau</option>
+              <option value="chaussures">Chercher chaussures</option>
+            </select>
+          </div>
         </div>
-        <div id="outfits-list" style="margin-top:12px;"></div>
+        <div class="row">
+          <div>
+            <label>Motif ciblé</label>
+            <select id="gen-pattern">
+              <option value="">Indifférent</option>
+              <option value="uni">Uni</option>
+              <option value="rayures">Rayures</option>
+              <option value="carreaux">Carreaux</option>
+              <option value="imprime">Imprimé</option>
+              <option value="logo">Logo</option>
+            </select>
+          </div>
+          <div>
+            <label>Couleur ciblée</label>
+            <input id="gen-color" type="text" placeholder="Ex: noir" />
+          </div>
+        </div>
+        <button onclick="generateOutfit()">Générer</button>
+        <div id="outfit-status"></div>
+      </div>
+
+      <div id="outfit-result" class="grid"></div>
+      <div id="outfit-actions" class="hidden">
+        <div class="row">
+          <button class="ok" onclick="sendFeedback('liked')">👍 J’aime</button>
+          <button class="danger" onclick="sendFeedback('disliked')">👎 Éviter ce duo</button>
+        </div>
+        <button class="secondary" onclick="wearCurrentOutfit()">Porter cette tenue (anti-routine)</button>
       </div>
     </section>
 
-    <!-- Onglet Placard -->
-    <section id="tab-placard" class="tab" style="display:none;">
+    <!-- PLACARD -->
+    <section id="tab-wardrobe" class="hidden">
       <div class="card">
-        <h2 style="margin-top:0;font-size:16px;">Ajouter un vêtement</h2>
-        <form id="add-item-form" onsubmit="addItem(event)">
+        <h3 style="margin:0 0 6px 0; font-size:1rem;">Ajouter un vêtement</h3>
+        <form id="add-form">
           <label>Photo</label>
-          <input type="file" name="file" id="item-file" accept="image/*" required />
-
+          <input type="file" name="file" accept="image/*" required />
           <label>Nom</label>
-          <input type="text" name="name" id="item-name" required />
-
-          <div class="grid-2">
+          <input type="text" name="name" placeholder="Ex: Pull blanc rose" required />
+          <div class="row">
             <div>
               <label>Catégorie</label>
-              <select name="category" id="item-category">
-                <option value="Haut">Haut</option>
-                <option value="Bas">Bas</option>
-                <option value="Pull">Pull</option>
-                <option value="Manteau">Manteau</option>
-                <option value="Chaussures">Chaussures</option>
-                <option value="Accessoire">Accessoire</option>
+              <select name="category">
+                <option value="haut">Haut</option>
+                <option value="bas">Bas</option>
+                <option value="pull">Pull</option>
+                <option value="manteau">Manteau</option>
+                <option value="chaussures">Chaussures</option>
+                <option value="accessoire">Accessoire</option>
               </select>
             </div>
             <div>
               <label>Motif</label>
-              <select name="pattern" id="item-pattern">
-                <option value="Uni">Uni</option>
-                <option value="Rayé">Rayé</option>
-                <option value="Carreaux">Carreaux</option>
-                <option value="Imprimé">Imprimé</option>
+              <select name="pattern">
+                <option value="uni">Uni</option>
+                <option value="rayures">Rayures</option>
+                <option value="carreaux">Carreaux</option>
+                <option value="imprime">Imprimé</option>
+                <option value="logo">Logo</option>
               </select>
             </div>
           </div>
-
           <label>Couleurs (vide = auto-détection)</label>
-          <input type="text" name="colors" id="item-colors" placeholder="Ex: blanc,rose" />
-
-          <div class="grid-2">
-            <div>
-              <label>Temp min (°C)</label>
-              <input type="number" name="temp_min" id="item-temp-min" value="5" />
-            </div>
-            <div>
-              <label>Temp max (°C)</label>
-              <input type="number" name="temp_max" id="item-temp-max" value="25" />
-            </div>
+          <input type="text" name="colors" placeholder="Ex: blanc,rose" />
+          <div class="row">
+            <div><label>Temp min (°C)</label><input type="number" name="temp_min" value="5" /></div>
+            <div><label>Temp max (°C)</label><input type="number" name="temp_max" value="25" /></div>
           </div>
-
-          <div class="grid-2">
+          <div class="row">
             <div>
               <label>Coupe</label>
-              <select name="fit" id="item-fit">
-                <option value="Droit">Droit</option>
-                <option value="Cintré">Cintré</option>
-                <option value="Oversize">Oversize</option>
+              <select name="fit">
+                <option value="droit">Droit</option>
+                <option value="pres_du_corps">Près du corps</option>
+                <option value="oversize">Oversize</option>
               </select>
             </div>
             <div>
               <label>Imperméable ?</label>
-              <select name="waterproof" id="item-waterproof">
+              <select name="waterproof">
                 <option value="false">Non</option>
                 <option value="true">Oui</option>
               </select>
             </div>
           </div>
-
-          <button type="submit" class="btn" style="width:100%;margin-top:12px;">Scanner &amp; Ajouter</button>
-          <div id="add-msg" class="msg"></div>
+          <button type="submit">Scanner & Ajouter</button>
         </form>
+        <div id="status"></div>
       </div>
-
-      <div class="card">
-        <h2 style="margin-top:0;font-size:16px;">Mes vêtements</h2>
-        <div id="wardrobe-grid" class="items-grid"></div>
-      </div>
+      <div id="wardrobe-list" class="grid"></div>
     </section>
 
-    <!-- Onglet Favoris -->
-    <section id="tab-favoris" class="tab" style="display:none;">
-      <div class="card">
-        <h2 style="margin-top:0;font-size:16px;">Tenues favorites</h2>
-        <div id="favorites-list" style="font-size:13px;color:#6b7280;">
-          Tes tenues enregistrées apparaîtront ici.
-        </div>
-      </div>
+    <!-- FAVORIS -->
+    <section id="tab-favorites" class="hidden">
+      <div id="favorites-list"></div>
     </section>
 
-    <!-- Onglet Valise (Sudoku Packing) -->
-    <section id="tab-valise" class="tab" style="display:none;">
+    <!-- VALISE (SUDOKU PACKING) -->
+    <section id="tab-valise" class="hidden">
       <div class="card">
-        <h2 style="margin-top:0;font-size:16px;">Sudoku Packing</h2>
-        <div class="grid-2">
-          <select id="pk-size">
-            <option value="3">Grille 3×3 (9 pièces)</option>
-            <option value="4">Grille 4×4 (16 pièces)</option>
-          </select>
-          <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:#1d1d1f;">
-            <input type="checkbox" id="pk-rain" /> Pluie
-          </label>
-          <input type="number" id="pk-min" value="5" placeholder="Temp min °C" />
-          <input type="number" id="pk-max" value="25" placeholder="Temp max °C" />
+        <h3 style="margin:0 0 6px 0; font-size:1rem;">Sudoku Packing</h3>
+        <div class="row">
+          <div>
+            <label>Taille de la grille</label>
+            <select id="pk-size">
+              <option value="3">Grille 3×3 (9 pièces)</option>
+              <option value="4">Grille 4×4 (16 pièces)</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
+            <label style="display:flex; align-items:center; gap:6px; margin:0; color:var(--text); font-size:0.9rem;">
+              <input type="checkbox" id="pk-rain" style="width:auto;" /> Pluie
+            </label>
+          </div>
         </div>
-        <button class="btn" onclick="generatePacking()" style="width:100%;margin-top:10px;">
-          Générer la valise
-        </button>
-
+        <div class="row">
+          <div><label>Temp min (°C)</label><input type="number" id="pk-min" value="5" /></div>
+          <div><label>Temp max (°C)</label><input type="number" id="pk-max" value="25" /></div>
+        </div>
+        <button onclick="generatePacking()">Générer la valise</button>
         <div id="pk-note" class="sudoku-note"></div>
-        <div id="pk-grid" class="sudoku-grid g3"></div>
+      </div>
 
-        <div style="display:flex;gap:8px;margin-top:12px;">
-          <input type="text" id="pk-name" placeholder="Nom (ex: Voyage hiver)" style="flex:1;" />
-          <button class="btn btn-success" onclick="savePacking()">Sauvegarder</button>
+      <div id="pk-grid" class="sudoku-grid g3"></div>
+
+      <div class="card" style="margin-top:14px;">
+        <label style="margin-top:0;">Sauvegarder cette valise</label>
+        <div class="row">
+          <input type="text" id="pk-name" placeholder="Ex: Voyage hiver" />
+          <button class="ok" style="margin-top:0;" onclick="savePacking()">Sauvegarder</button>
         </div>
-
-        <div id="pk-combos" style="margin-top:12px;font-size:13px;"></div>
+        <div id="pk-combos" style="margin-top:10px; font-size:0.82rem;"></div>
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0;font-size:15px;">Valises sauvegardées</h3>
-        <div id="pk-saved"></div>
+        <h3 style="margin:0 0 8px 0; font-size:0.95rem;">Valises sauvegardées</h3>
+        <div id="pk-saved" style="font-size:0.85rem;"></div>
       </div>
     </section>
-  </main>
+  </div>
 
-  <nav class="nav-bar">
-    <button id="nav-tenues" class="active" onclick="showTab('tenues')">Tenues</button>
-    <button id="nav-placard" onclick="showTab('placard')">Placard</button>
-    <button id="nav-favoris" onclick="showTab('favoris')">Favoris</button>
-    <button id="nav-valise" onclick="showTab('valise')">Valise</button>
+  <!-- MODALE D'ÉDITION -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3 style="margin-top:0;">Modifier le vêtement</h3>
+      <input type="hidden" id="edit-id" />
+      <label>Nom</label><input type="text" id="edit-name" />
+      <div class="row">
+        <div>
+          <label>Catégorie</label>
+          <select id="edit-cat">
+            <option value="haut">Haut</option><option value="bas">Bas</option>
+            <option value="pull">Pull</option><option value="manteau">Manteau</option>
+            <option value="chaussures">Chaussures</option><option value="accessoire">Accessoire</option>
+          </select>
+        </div>
+        <div>
+          <label>Motif</label>
+          <select id="edit-pattern">
+            <option value="uni">Uni</option><option value="rayures">Rayures</option>
+            <option value="carreaux">Carreaux</option><option value="imprime">Imprimé</option><option value="logo">Logo</option>
+          </select>
+        </div>
+      </div>
+      <label>Couleurs (séparées par virgule)</label><input type="text" id="edit-colors" />
+      <div class="row">
+        <div><label>Temp min</label><input type="number" id="edit-tmin" /></div>
+        <div><label>Temp max</label><input type="number" id="edit-tmax" /></div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Coupe</label>
+          <select id="edit-fit">
+            <option value="droit">Droit</option><option value="pres_du_corps">Près du corps</option><option value="oversize">Oversize</option>
+          </select>
+        </div>
+        <div>
+          <label>Imperméable ?</label>
+          <select id="edit-wp"><option value="false">Non</option><option value="true">Oui</option></select>
+        </div>
+      </div>
+      <button onclick="saveEdit()">Enregistrer</button>
+      <button class="secondary" onclick="closeEdit()">Annuler</button>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button id="nav-outfit" class="active" onclick="switchTab('outfit')">Tenues</button>
+    <button id="nav-wardrobe" onclick="switchTab('wardrobe')">Placard</button>
+    <button id="nav-favorites" onclick="switchTab('favorites')">Favoris</button>
+    <button id="nav-valise" onclick="switchTab('valise')">Valise</button>
   </nav>
 
   <script>
-    function showTab(name) {
-      document.querySelectorAll(".tab").forEach(el => el.style.display = "none");
-      document.querySelectorAll(".nav-bar button").forEach(btn => btn.classList.remove("active"));
-      const tab = document.getElementById("tab-" + name);
-      if (tab) tab.style.display = "block";
-      const nav = document.getElementById("nav-" + name);
-      if (nav) nav.classList.add("active");
-      if (name === "placard") loadWardrobe();
-      if (name === "valise") loadSavedPackings();
-    }
+    let currentOutfitIds = [];
+    let lockedIds = new Set();
+    let wardrobeCache = [];
 
-    async function addItem(e) {
-      e.preventDefault();
-      const msg = document.getElementById("add-msg");
-      msg.textContent = "Envoi en cours...";
-      const formData = new FormData(e.target);
-      try {
-        const res = await fetch("/api/items", { method: "POST", body: formData });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        msg.style.color = "#16a34a";
-        msg.textContent = "Vêtement ajouté !";
-        e.target.reset();
-        loadWardrobe();
-      } catch (err) {
-        msg.style.color = "#dc2626";
-        msg.textContent = "Erreur lors de l'ajout.";
-      }
+    function switchTab(tab) {
+      ['outfit', 'wardrobe', 'favorites', 'valise'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
+      });
+      if (tab === 'wardrobe') loadWardrobe();
+      if (tab === 'favorites') loadFavorites();
+      if (tab === 'valise') loadSavedPackings();
     }
 
     async function loadWardrobe() {
-      const grid = document.getElementById("wardrobe-grid");
-      try {
-        const res = await fetch("/api/items");
-        const data = await res.json();
-        const items = Array.isArray(data) ? data : (data.items || []);
-        grid.innerHTML = items.map(it => {
-          const imgUrl = it.image_url || it.processed_url || "";
-          return `
-            <div class="item-card">
-              ${imgUrl ? `<img src="${imgUrl}" alt="${it.name || ""}" />` : ""}
-              <div style="font-weight:600;">${it.name || ""}</div>
-              <div style="color:#6b7280;">${it.category || ""}</div>
-            </div>`;
-        }).join("");
-      } catch (err) {
-        grid.innerHTML = "<div style='font-size:13px;color:#6b7280;'>Impossible de charger le placard.</div>";
-      }
+      const res = await fetch('/items');
+      wardrobeCache = await res.json();
+      document.getElementById('wardrobe-list').innerHTML = wardrobeCache.map(i => `
+        <div class="item-card">
+          <img src="${i.image_path}" alt="${i.name}" />
+          <div class="item-title">${i.name}</div>
+          <div class="item-meta">${i.category} • ${i.pattern} • ${JSON.parse(i.colors).join(', ')}</div>
+          <button class="small ${i.in_laundry ? '' : 'secondary'}" onclick="toggleLaundry(${i.id}, ${!i.in_laundry})">
+            ${i.in_laundry ? 'Au sale (remettre)' : 'Propre'}
+          </button>
+          <div class="row">
+            <button class="small secondary" onclick="openEdit(${i.id})">Éditer</button>
+            <button class="small danger" onclick="deleteItem(${i.id})">Suppr.</button>
+          </div>
+        </div>
+      `).join('');
     }
 
-    async function loadOutfits() {
-      const box = document.getElementById("outfits-list");
-      const temp = document.getElementById("outfit-temp").value;
-      box.textContent = "Chargement...";
-      try {
-        const res = await fetch(`/api/outfits?temp=${encodeURIComponent(temp)}`);
-        const data = await res.json();
-        const list = Array.isArray(data) ? data : (data.outfits || []);
-        if (!list.length) {
-          box.textContent = "Aucune tenue trouvée pour cette température.";
-          return;
-        }
-        box.innerHTML = list.map(o => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${JSON.stringify(o)}</div>`).join("");
-      } catch (err) {
-        box.textContent = "Impossible de charger les tenues.";
-      }
+    function openEdit(id) {
+      const i = wardrobeCache.find(x => x.id === id);
+      if (!i) return;
+      document.getElementById('edit-id').value = i.id;
+      document.getElementById('edit-name').value = i.name;
+      document.getElementById('edit-cat').value = i.category;
+      document.getElementById('edit-pattern').value = i.pattern;
+      document.getElementById('edit-colors').value = JSON.parse(i.colors).join(',');
+      document.getElementById('edit-tmin').value = i.temp_min;
+      document.getElementById('edit-tmax').value = i.temp_max;
+      document.getElementById('edit-fit').value = i.fit;
+      document.getElementById('edit-wp').value = i.waterproof ? 'true' : 'false';
+      document.getElementById('edit-modal').classList.remove('hidden');
     }
 
-    // --- Sudoku Packing ---
+    function closeEdit() { document.getElementById('edit-modal').classList.add('hidden'); }
+
+    async function saveEdit() {
+      const id = document.getElementById('edit-id').value;
+      await fetch(`/items/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('edit-name').value,
+          category: document.getElementById('edit-cat').value,
+          pattern: document.getElementById('edit-pattern').value,
+          colors: document.getElementById('edit-colors').value,
+          temp_min: parseInt(document.getElementById('edit-tmin').value),
+          temp_max: parseInt(document.getElementById('edit-tmax').value),
+          fit: document.getElementById('edit-fit').value,
+          waterproof: document.getElementById('edit-wp').value === 'true',
+        })
+      });
+      closeEdit();
+      loadWardrobe();
+    }
+
+    async function deleteItem(id) {
+      if (!confirm('Supprimer définitivement ce vêtement ?')) return;
+      await fetch(`/items/${id}`, { method: 'DELETE' });
+      lockedIds.delete(id);
+      loadWardrobe();
+    }
+
+    async function toggleLaundry(id, status) {
+      await fetch(`/items/${id}/laundry?in_laundry=${status}`, { method: 'PATCH' });
+      loadWardrobe();
+    }
+
+    document.getElementById('add-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const status = document.getElementById('status');
+      status.textContent = 'Ajout en cours...';
+      const res = await fetch('/items', { method: 'POST', body: new FormData(e.target) });
+      status.textContent = res.ok ? 'Ajouté avec succès !' : 'Erreur lors de l’ajout.';
+      if (res.ok) { e.target.reset(); loadWardrobe(); }
+    });
+
+    async function generateOutfit() {
+      const outStatus = document.getElementById('outfit-status');
+      outStatus.textContent = 'Recherche...';
+      const res = await fetch('/generate-outfit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: document.getElementById('gen-mode').value,
+          target_category: document.getElementById('gen-cat').value || null,
+          target_pattern: document.getElementById('gen-pattern').value || null,
+          target_color: document.getElementById('gen-color').value.trim().toLowerCase() || null,
+          locked_ids: Array.from(lockedIds)
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        outStatus.textContent = err.detail || 'Erreur';
+        return;
+      }
+      const data = await res.json();
+      document.getElementById('weather-badge').textContent = `${data.weather.temp}°C ${data.weather.rain ? '🌧️' : '☀️'}`;
+      outStatus.textContent = `Score : ${data.score}${data.is_liked ? ' • ❤️ Favorite' : ''}`;
+      currentOutfitIds = data.items.map(i => i.id);
+      document.getElementById('outfit-result').innerHTML = data.items.map(i => `
+        <div class="item-card ${lockedIds.has(i.id) ? 'locked' : ''}" onclick="toggleLock(${i.id}, this)">
+          <img src="${i.image_path}" alt="${i.name}" />
+          <div class="item-title">${i.name}</div>
+          <div class="item-meta">${i.category} • ${lockedIds.has(i.id) ? 'Verrouillé' : 'Toucher pour verrouiller'}</div>
+        </div>
+      `).join('');
+      document.getElementById('outfit-actions').classList.remove('hidden');
+    }
+
+    function toggleLock(id, el) {
+      if (lockedIds.has(id)) { lockedIds.delete(id); el.classList.remove('locked'); }
+      else { lockedIds.add(id); el.classList.add('locked'); }
+    }
+
+    async function sendFeedback(status) {
+      await fetch('/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item_ids: currentOutfitIds, status })
+      });
+      document.getElementById('outfit-status').textContent =
+        status === 'liked' ? 'Tenue ajoutée aux favoris !' : 'Association bloquée (ne sera plus proposée).';
+      if (status === 'disliked') generateOutfit();
+    }
+
+    async function wearCurrentOutfit() {
+      for (const id of currentOutfitIds) await fetch(`/items/${id}/worn`, { method: 'POST' });
+      document.getElementById('outfit-status').textContent = 'Enregistrée comme portée aujourd’hui !';
+    }
+
+    async function loadFavorites() {
+      const res = await fetch('/favorites');
+      const favs = await res.json();
+      const el = document.getElementById('favorites-list');
+      if (!favs.length) { el.innerHTML = '<div class="card">Aucune tenue favorite pour le moment.</div>'; return; }
+      el.innerHTML = favs.map((outfit, idx) => `
+        <div class="card">
+          <div style="font-weight:600; margin-bottom:8px;">Favorite #${idx + 1}</div>
+          <div class="grid">${outfit.map(i => `
+            <div class="item-card"><img src="${i.image_path}" /><div class="item-title">${i.name}</div></div>
+          `).join('')}</div>
+        </div>
+      `).join('');
+    }
+
+    // --- SUDOKU PACKING ---
     let pkItems = [];
     let pkLocked = new Set();
     let pkPacked = new Set();
     let pkCurrentListId = null;
 
     async function generatePacking() {
-      const grid_size = Number(document.getElementById("pk-size").value);
-      const min_temp = Number(document.getElementById("pk-min").value);
-      const max_temp = Number(document.getElementById("pk-max").value);
-      const rain = document.getElementById("pk-rain").checked;
+      const grid_size = Number(document.getElementById('pk-size').value);
+      const min_temp = Number(document.getElementById('pk-min').value);
+      const max_temp = Number(document.getElementById('pk-max').value);
+      const rain = document.getElementById('pk-rain').checked;
 
-      const res = await fetch("/api/packing/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const res = await fetch('/api/packing/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           grid_size, min_temp, max_temp, rain,
-          locked_ids: Array.from(pkLocked),
-        }),
+          locked_ids: Array.from(pkLocked)
+        })
       });
       const data = await res.json();
       pkItems = data.items || [];
       pkCurrentListId = null;
       pkPacked = new Set();
 
-      const note = document.getElementById("pk-note");
       const msgs = [];
-      if (data.relaxed_weather) msgs.push("Météo élargie faute de pièces.");
-      if (data.relaxed_palette) msgs.push("Palette élargie pour compléter la grille.");
-      note.textContent = msgs.join(" ");
+      if (data.relaxed_weather) msgs.push('Météo élargie faute de pièces.');
+      if (data.relaxed_palette) msgs.push('Palette élargie pour compléter la grille.');
+      document.getElementById('pk-note').textContent = msgs.join(' ');
 
       renderPackingGrid(data.grid_size);
       renderPackingCombos(data.combos || []);
     }
 
     function renderPackingGrid(size) {
-      const grid = document.getElementById("pk-grid");
-      grid.className = "sudoku-grid " + (size === 4 ? "g4" : "g3");
+      const grid = document.getElementById('pk-grid');
+      grid.className = 'sudoku-grid ' + (size === 4 ? 'g4' : 'g3');
       grid.innerHTML = pkItems.map(it => {
         const id = String(it.id);
         const isLocked = pkLocked.has(id);
         const isPacked = pkPacked.has(id);
-        const imgUrl = it.image_url || it.processed_url || "";
+        const imgUrl = it.image_path || it.image_url || it.processed_url || '';
         return `
-          <div class="sudoku-cell ${isPacked ? "packed" : ""}">
-            ${imgUrl ? `<img src="${imgUrl}" alt="${it.name || ""}" />` : ""}
-            <div style="font-size:11px;font-weight:600;">${it.name || it.category || ""}</div>
+          <div class="sudoku-cell ${isPacked ? 'packed' : ''}">
+            ${imgUrl ? `<img src="${imgUrl}" alt="${it.name || ''}" />` : ''}
+            <div class="item-title" style="font-size:0.74rem;">${it.name || it.category || ''}</div>
             <div class="sudoku-cell-actions">
-              <button onclick="toggleLock('${id}')">${isLocked ? "🔒" : "🔓"}</button>
+              <button onclick="togglePkLock('${id}')">${isLocked ? '🔒' : '🔓'}</button>
               <button onclick="swapCell('${id}')">🔄</button>
-              <button onclick="togglePack('${id}')">${isPacked ? "✅" : "⬜"}</button>
+              <button onclick="togglePack('${id}')">${isPacked ? '✅' : '⬜'}</button>
             </div>
           </div>`;
-      }).join("");
+      }).join('');
     }
 
     function renderPackingCombos(combos) {
-      const box = document.getElementById("pk-combos");
-      if (!combos.length) { box.innerHTML = ""; return; }
-      box.innerHTML = "<strong>Tenues possibles :</strong><br/>" +
-        combos.slice(0, 12).map(c => `• ${c.top_name} + ${c.bottom_name}`).join("<br/>");
+      const box = document.getElementById('pk-combos');
+      if (!combos.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '<strong>Tenues possibles :</strong><br/>' +
+        combos.slice(0, 12).map(c => `• ${c.top_name} + ${c.bottom_name}`).join('<br/>');
     }
 
-    function toggleLock(id) {
+    function togglePkLock(id) {
       if (pkLocked.has(id)) pkLocked.delete(id); else pkLocked.add(id);
-      renderPackingGrid(Number(document.getElementById("pk-size").value));
+      renderPackingGrid(Number(document.getElementById('pk-size').value));
     }
 
     async function togglePack(id) {
       if (pkPacked.has(id)) pkPacked.delete(id); else pkPacked.add(id);
-      renderPackingGrid(Number(document.getElementById("pk-size").value));
+      renderPackingGrid(Number(document.getElementById('pk-size').value));
       if (pkCurrentListId) {
         await fetch(`/api/packing/${pkCurrentListId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ packed_ids: Array.from(pkPacked) }),
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ packed_ids: Array.from(pkPacked) })
         });
       }
     }
 
     async function swapCell(id) {
-      const min_temp = Number(document.getElementById("pk-min").value);
-      const max_temp = Number(document.getElementById("pk-max").value);
-      const res = await fetch("/api/packing/swap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const min_temp = Number(document.getElementById('pk-min').value);
+      const max_temp = Number(document.getElementById('pk-max').value);
+      const res = await fetch('/api/packing/swap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           current_ids: pkItems.map(x => String(x.id)),
           replace_id: id,
-          min_temp, max_temp,
-        }),
+          min_temp, max_temp
+        })
       });
       const data = await res.json();
-      if (!data.ok || !data.item) return alert("Aucune autre pièce compatible.");
+      if (!data.ok || !data.item) return alert('Aucune autre pièce compatible.');
       pkItems = pkItems.map(x => String(x.id) === id ? data.item : x);
-      renderPackingGrid(Number(document.getElementById("pk-size").value));
+      renderPackingGrid(Number(document.getElementById('pk-size').value));
     }
 
     async function savePacking() {
-      const name = document.getElementById("pk-name").value.trim() || "Ma valise";
-      const res = await fetch("/api/packing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const name = document.getElementById('pk-name').value.trim() || 'Ma valise';
+      const res = await fetch('/api/packing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
-          grid_size: Number(document.getElementById("pk-size").value),
-          min_temp: Number(document.getElementById("pk-min").value),
-          max_temp: Number(document.getElementById("pk-max").value),
-          rain: document.getElementById("pk-rain").checked,
+          grid_size: Number(document.getElementById('pk-size').value),
+          min_temp: Number(document.getElementById('pk-min').value),
+          max_temp: Number(document.getElementById('pk-max').value),
+          rain: document.getElementById('pk-rain').checked,
           item_ids: pkItems.map(x => String(x.id)),
-          packed_ids: Array.from(pkPacked),
-        }),
+          packed_ids: Array.from(pkPacked)
+        })
       });
       const data = await res.json();
       if (data.list) pkCurrentListId = data.list.id;
@@ -404,22 +553,25 @@
     }
 
     async function loadSavedPackings() {
-      const res = await fetch("/api/packing");
+      const res = await fetch('/api/packing');
       const data = await res.json();
-      const box = document.getElementById("pk-saved");
-      box.innerHTML = (data.lists || []).map(l => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #eee;">
+      const box = document.getElementById('pk-saved');
+      const lists = data.lists || [];
+      if (!lists.length) {
+        box.innerHTML = '<div style="color:var(--muted);">Aucune valise sauvegardée.</div>';
+        return;
+      }
+      box.innerHTML = lists.map(l => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
           <span><strong>${l.name}</strong> (${l.grid_size}×${l.grid_size})</span>
-          <button class="btn-danger" onclick="deletePacking('${l.id}')">Supprimer</button>
-        </div>`).join("");
+          <button class="danger small" style="width:auto; margin:0;" onclick="deletePacking('${l.id}')">Suppr.</button>
+        </div>`).join('');
     }
 
     async function deletePacking(id) {
-      await fetch(`/api/packing/${id}`, { method: "DELETE" });
+      await fetch(`/api/packing/${id}`, { method: 'DELETE' });
       loadSavedPackings();
     }
-
-    loadSavedPackings();
   </script>
 </body>
 </html>
