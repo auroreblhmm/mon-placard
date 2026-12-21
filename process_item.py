@@ -53,7 +53,7 @@ def extract_dominant_colors(img: Image.Image, n_colors: int = 3) -> list[str]:
     return [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in centers]
 
 
-def process_clothing_image(image_bytes: bytes, max_size: int = 800) -> tuple[bytes, list[str]]:
+def process_garment(image_bytes: bytes, max_size: int = 800) -> tuple[bytes, list[str]]:
     """Redimensionne, détoure (via API) et extrait les couleurs dominantes."""
     img = Image.open(io.BytesIO(image_bytes))
     img.thumbnail((max_size, max_size))
