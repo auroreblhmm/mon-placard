@@ -146,3 +146,199 @@ def generate_outfit(
         "items": chosen,
         "is_liked": outfit_signature(chosen) in liked_sigs,
     }
+
+import random
+
+NEUTRAL_COLORS = {"noir", "blanc", "gris", "beige", "marron", "marine", "crème", "taupe"}
+
+
+def _item_colors(item: dict) -> set[str]:
+    raw = item.get("colors") or []
+    if isinstance(raw, str):
+        return {c.strip().lower() for c in raw.split(",") if c.strip()}
+    return {str(c).strip().lower() for c in raw if str(c).strip()}
+
+
+def _item_pattern(item: dict) -> str:
+    return str(item.get("pattern") or "uni").strip().lower()
+
+
+def _item_category(item: dict) -> str:
+    return str(item.get("category") or "").strip().lower()
+
+
+def _pair_score(a: dict, b: dict) -> int:
+    """Calcule un score de compatibilité entre deux vêtements."""
+    score = 0
+    pa, pb = _item_pattern(a), _item_pattern(b)
+    if pa == "uni" or pb == "uni":
+        score += 3
+    elif pa == pb:
+        score -= 1
+    else:
+        score -= 3  # deux motifs forts différents
+
+    ca, cb = _item_colors(a), _item_colors(b)
+    if ca & NEUTRAL_COLORS or cb & NEUTRAL_COLORS:
+        score += 2
+    if ca and cb and ca == cb:
+        score -= 1  # évite le total-look identique
+    return score
+
+
+def _weather_ok(item: dict, min_temp: float, max_temp: float) -> bool:
+    t_min = item.get("temp_min")
+    t_max = item.get("temp_max")
+    if t_min is None or t_max is None:
+        return True
+    return not (t_max < min_temp or t_min > max_temp)
+
+
+def generate_sudoku_packing(
+    items: list[dict],
+    grid_size: int = 3,
+    min_temp: float = 5,
+    max_temp: float = 25,
+    rain: bool = False,
+    locked_ids: list[str] | None = None,
+) -> dict:
+    """Génère une grille 3x3 (9 pièces) ou 4x4 (16 pièces) optimisée."""
+    locked_ids = [str(x) for x in (locked_ids or [])]
+    size = 4 if grid_size == 4 else 3
+    total = size * size
+
+    # Filtrage météo (avec repli si trop peu de pièces)
+    filtered = [it for it in items if _weather_ok(it, min_temp, max_temp)]
+    relaxed_weather = False
+    if len(filtered) < total:
+        filtered = list(items)
+        relaxed_weather = True
+
+    id_map = {str(it["id"]): it for it in filtered}
+    chosen: list[dict] = []
+    chosen_ids: set[str] = set()
+
+    # 1. Conserver les pièces verrouillées
+    for lid in locked_ids:
+        if lid in id_map and lid not in chosen_ids and len(chosen) < total:
+            chosen.append(id_map[lid])
+            chosen_ids.add(lid)
+
+    # 2. Forcer une pièce imperméable si pluie demandée
+    if rain and not any(it.get("waterproof") for it in chosen):
+        wp = [it for it in filtered if it.get("waterproof") and str(it["id"]) not in chosen_ids]
+        if wp and len(chosen) < total:
+            pick = random.choice(wp)
+            chosen.append(pick)
+            chosen_ids.add(str(pick["id"]))
+
+    # 3. Quotas cibles par ligne logique (hauts, bas, pulls/manteaux, chaussures)
+    if size == 3:
+        buckets = [
+            ("haut", 3),
+            ("bas", 3),
+            ("pull", 2),
+            ("chaussures", 1),
+        ]
+    else:
+        buckets = [
+            ("haut", 4),
+            ("bas", 4),
+            ("pull", 4),
+            ("chaussures", 4),
+        ]
+
+    # Comptage des pièces déjà choisies par catégorie
+    def _matches_bucket(cat: str, bucket: str) -> bool:
+        if bucket == "pull":
+            return any(k in cat for k in ("pull", "manteau", "veste", "gilet"))
+        if bucket == "chaussures":
+            return "chaussure" in cat or "shoe" in cat
+        return bucket in cat
+
+    # 4. Compléter en maximisant le score croisé
+    for bucket, target in buckets:
+        current = sum(1 for it in chosen if _matches_bucket(_item_category(it), bucket))
+        while current < target and len(chosen) < total:
+            candidates = [
+                it for it in filtered
+                if str(it["id"]) not in chosen_ids and _matches_bucket(_item_category(it), bucket)
+            ]
+            if not candidates:
+                break
+            best = max(
+                candidates,
+                key=lambda c: sum(_pair_score(c, x) for x in chosen) + random.uniform(0, 1.5),
+            )
+            chosen.append(best)
+            chosen_ids.add(str(best["id"]))
+            current += 1
+
+    # 5. Compléter avec n'importe quelle pièce restante si un quota manque
+    relaxed_palette = False
+    while len(chosen) < total:
+        candidates = [it for it in filtered if str(it["id"]) not in chosen_ids]
+        if not candidates:
+            break
+        relaxed_palette = True
+        best = max(
+            candidates,
+            key=lambda c: sum(_pair_score(c, x) for x in chosen) + random.uniform(0, 1.5),
+        )
+        chosen.append(best)
+        chosen_ids.add(str(best["id"]))
+
+    # 6. Générer la liste des tenues valides (Haut + Bas) à partir de la grille
+    hauts = [it for it in chosen if "haut" in _item_category(it)]
+    bas = [it for it in chosen if "bas" in _item_category(it)]
+    combos = []
+    for h in hauts:
+        for b in bas:
+            combos.append({
+                "top_id": h["id"],
+                "top_name": h.get("name", "Haut"),
+                "bottom_id": b["id"],
+                "bottom_name": b.get("name", "Bas"),
+                "score": _pair_score(h, b),
+            })
+    combos.sort(key=lambda c: c["score"], reverse=True)
+
+    return {
+        "grid_size": size,
+        "items": chosen,
+        "item_ids": [str(it["id"]) for it in chosen],
+        "combos": combos,
+        "relaxed_weather": relaxed_weather,
+        "relaxed_palette": relaxed_palette,
+    }
+
+
+def swap_sudoku_item(
+    items: list[dict],
+    current_ids: list[str],
+    replace_id: str,
+    min_temp: float = 5,
+    max_temp: float = 25,
+) -> dict | None:
+    """Remplace une seule case de la grille par une pièce compatible de la même catégorie."""
+    id_map = {str(it["id"]): it for it in items}
+    old_item = id_map.get(str(replace_id))
+    if not old_item:
+        return None
+
+    old_cat = _item_category(old_item)
+    used = {str(x) for x in current_ids}
+    others = [id_map[x] for x in current_ids if x in id_map and x != str(replace_id)]
+
+    candidates = [
+        it for it in items
+        if str(it["id"]) not in used
+        and _item_category(it) == old_cat
+        and _weather_ok(it, min_temp, max_temp)
+    ]
+    if not candidates:
+        candidates = [it for it in items if str(it["id"]) not in used and _item_category(it) == old_cat]
+    if not candidates:
+        return None
+
+    return max(candidates, key=lambda c: sum(_pair_score(c, x) for x in others) + random.uniform(0, 1.5))
