@@ -4,6 +4,7 @@ import json
 from datetime import date
 from pathlib import Path
 from typing import Optional
+from outfit_engine import generate_sudoku_packing, swap_sudoku_item
 
 import pillow_heif
 pillow_heif.register_heif_opener()
@@ -221,3 +222,94 @@ def create_outfit(req: OutfitRequest):
     if not result:
         raise HTTPException(status_code=404, detail="Aucune tenue compatible trouvée avec ces critères.")
     return result
+
+from pydantic import BaseModel
+
+
+class PackingGenerateReq(BaseModel):
+    grid_size: int = 3
+    min_temp: float = 5
+    max_temp: float = 25
+    rain: bool = False
+    locked_ids: list[str] = []
+
+
+class PackingSwapReq(BaseModel):
+    current_ids: list[str]
+    replace_id: str
+    min_temp: float = 5
+    max_temp: float = 25
+
+
+class PackingSaveReq(BaseModel):
+    name: str
+    grid_size: int = 3
+    min_temp: float = 5
+    max_temp: float = 25
+    rain: bool = False
+    item_ids: list[str]
+    packed_ids: list[str] = []
+
+
+class PackingToggleReq(BaseModel):
+    packed_ids: list[str]
+
+
+@app.post("/api/packing/generate")
+def api_packing_generate(req: PackingGenerateReq):
+    items = supabase.table("items").select("*").execute().data or []
+    return generate_sudoku_packing(
+        items=items,
+        grid_size=req.grid_size,
+        min_temp=req.min_temp,
+        max_temp=req.max_temp,
+        rain=req.rain,
+        locked_ids=req.locked_ids,
+    )
+
+
+@app.post("/api/packing/swap")
+def api_packing_swap(req: PackingSwapReq):
+    items = supabase.table("items").select("*").execute().data or []
+    new_item = swap_sudoku_item(items, req.current_ids, req.replace_id, req.min_temp, req.max_temp)
+    if not new_item:
+        return {"ok": False, "item": None}
+    return {"ok": True, "item": new_item}
+
+
+@app.get("/api/packing")
+def api_packing_list():
+    res = supabase.table("packing_lists").select("*").order("created_at", desc=True).execute()
+    return {"lists": res.data or []}
+
+
+@app.post("/api/packing")
+def api_packing_save(req: PackingSaveReq):
+    payload = {
+        "name": req.name,
+        "grid_size": req.grid_size,
+        "min_temp": req.min_temp,
+        "max_temp": req.max_temp,
+        "rain": req.rain,
+        "item_ids": req.item_ids,
+        "packed_ids": req.packed_ids,
+    }
+    res = supabase.table("packing_lists").insert(payload).execute()
+    return {"list": (res.data or [None])[0]}
+
+
+@app.patch("/api/packing/{list_id}")
+def api_packing_toggle(list_id: str, req: PackingToggleReq):
+    res = (
+        supabase.table("packing_lists")
+        .update({"packed_ids": req.packed_ids})
+        .eq("id", list_id)
+        .execute()
+    )
+    return {"list": (res.data or [None])[0]}
+
+
+@app.delete("/api/packing/{list_id}")
+def api_packing_delete(list_id: str):
+    supabase.table("packing_lists").delete().eq("id", list_id).execute()
+    return {"ok": True}
