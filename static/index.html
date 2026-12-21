@@ -37,6 +37,19 @@
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal.hidden { display: none; }
     .modal-content { background: #fff; border-radius: 14px; padding: 16px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+    .sudoku-grid { display: grid; gap: 8px; margin-top: 12px; }
+.sudoku-grid.g3 { grid-template-columns: repeat(3, 1fr); }
+.sudoku-grid.g4 { grid-template-columns: repeat(4, 1fr); }
+.sudoku-cell {
+  border: 1px solid #e5e7eb; border-radius: 10px; padding: 6px;
+  text-align: center; background: #fff; position: relative;
+}
+.sudoku-cell.packed { border-color: #16a34a; background: #f0fdf4; }
+.sudoku-cell img { width: 100%; height: 80px; object-fit: contain; }
+.sudoku-cell-actions { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; }
+.sudoku-cell-actions button { border: none; background: #f3f4f6; border-radius: 6px; padding: 3px 6px; cursor: pointer; }
+.sudoku-note { font-size: 12px; color: #b45309; margin-top: 6px; }
+  
   </style>
 </head>
 <body>
@@ -217,6 +230,7 @@
     <button id="nav-outfit" class="active" onclick="switchTab('outfit')">Tenues</button>
     <button id="nav-wardrobe" onclick="switchTab('wardrobe')">Placard</button>
     <button id="nav-favorites" onclick="switchTab('favorites')">Favoris</button>
+    <button onclick="showTab('valise')">Valise</button>
   </nav>
 
   <script>
@@ -379,5 +393,34 @@
       `).join('');
     }
   </script>
+  <section id="tab-valise" class="tab" style="display:none; padding: 12px;">
+  <h2>Sudoku Packing</h2>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+    <select id="pk-size">
+      <option value="3">Grille 3×3 (9 pièces)</option>
+      <option value="4">Grille 4×4 (16 pièces)</option>
+    </select>
+    <label style="display:flex;align-items:center;gap:6px;font-size:14px;">
+      <input type="checkbox" id="pk-rain" /> Pluie
+    </label>
+    <input type="number" id="pk-min" value="5" placeholder="Temp min °C" />
+    <input type="number" id="pk-max" value="25" placeholder="Temp max °C" />
+  </div>
+  <button onclick="generatePacking()" style="width:100%;margin-top:8px;padding:10px;background:#007aff;color:#fff;border:none;border-radius:8px;">
+    Générer la valise
+  </button>
+
+  <div id="pk-note" class="sudoku-note"></div>
+  <div id="pk-grid" class="sudoku-grid g3"></div>
+
+  <div style="display:flex;gap:8px;margin-top:10px;">
+    <input type="text" id="pk-name" placeholder="Nom (ex: Voyage hiver)" style="flex:1;" />
+    <button onclick="savePacking()" style="padding:8px 12px;background:#16a34a;color:#fff;border:none;border-radius:8px;">Sauvegarder</button>
+  </div>
+
+  <div id="pk-combos" style="margin-top:12px;font-size:13px;"></div>
+  <h3 style="margin-top:16px;">Valises sauvegardées</h3>
+  <div id="pk-saved"></div>
+</section>
 </body>
 </html>
