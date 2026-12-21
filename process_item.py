@@ -2,6 +2,7 @@ import io
 import os
 import requests
 import numpy as np
+from pathlib import Path
 from PIL import Image
 from sklearn.cluster import KMeans
 
@@ -13,10 +14,9 @@ except ImportError:
 
 
 def remove_background_via_api(image_bytes: bytes) -> bytes:
-    """Détoure l'image via l'API remove.bg pour préserver les 512 Mo de RAM sur Render."""
+    """Détoure l'image via l'API remove.bg si une clé est configurée, sinon renvoie l'image telle quelle."""
     api_key = os.environ.get("REMOVE_BG_API_KEY", "").strip()
     if not api_key:
-        # Pas de clé configurée : on retourne l'image d'origine
         return image_bytes
 
     try:
@@ -32,7 +32,6 @@ def remove_background_via_api(image_bytes: bytes) -> bytes:
     except Exception:
         pass
 
-    # Fallback sécurisé si quota dépassé ou erreur réseau
     return image_bytes
 
 
@@ -53,9 +52,13 @@ def extract_dominant_colors(img: Image.Image, n_colors: int = 3) -> list[str]:
     return [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in centers]
 
 
-def process_garment(image_bytes: bytes, max_size: int = 800) -> tuple[bytes, list[str]]:
-    """Redimensionne, détoure (via API) et extrait les couleurs dominantes."""
-    img = Image.open(io.BytesIO(image_bytes))
+def process_garment(input_path: str, output_dir: str = "processed", max_size: int = 800) -> dict:
+    """Redimensionne, détoure (si clé API présente), extrait les couleurs et sauvegarde le PNG dans output_dir."""
+    in_path = Path(input_path)
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    img = Image.open(in_path)
     img.thumbnail((max_size, max_size))
 
     buf = io.BytesIO()
@@ -67,6 +70,12 @@ def process_garment(image_bytes: bytes, max_size: int = 800) -> tuple[bytes, lis
     cutout_img = Image.open(io.BytesIO(cutout_bytes)).convert("RGBA")
     colors = extract_dominant_colors(cutout_img)
 
-    out_buf = io.BytesIO()
-    cutout_img.save(out_buf, format="PNG", optimize=True)
-    return out_buf.getvalue(), colors
+    out_path = out_dir / f"{in_path.stem}.png"
+    cutout_img.save(out_path, format="PNG", optimize=True)
+
+    return {
+        "processed_path": str(out_path),
+        "path": str(out_path),
+        "filename": out_path.name,
+        "colors": colors,
+    }
