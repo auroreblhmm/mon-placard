@@ -35,8 +35,34 @@ def remove_background_via_api(image_bytes: bytes) -> bytes:
     return image_bytes
 
 
-def extract_dominant_colors(img: Image.Image, n_colors: int = 3) -> list[str]:
-    """Extrait les couleurs dominantes en excluant les pixels transparents."""
+def _rgb_to_name(r: int, g: int, b: int) -> str:
+    """Convertit une couleur RGB en nom de couleur simple en français."""
+    palette = {
+        "noir": (20, 20, 20),
+        "blanc": (245, 245, 245),
+        "gris": (128, 128, 128),
+        "beige": (210, 190, 150),
+        "marron": (110, 70, 40),
+        "rouge": (200, 35, 35),
+        "rose": (235, 150, 180),
+        "orange": (235, 130, 35),
+        "jaune": (240, 210, 50),
+        "vert": (45, 145, 65),
+        "bleu": (40, 90, 200),
+        "marine": (25, 35, 90),
+        "violet": (130, 60, 170),
+    }
+    best_name, best_dist = "gris", float("inf")
+    for name, (pr, pg, pb) in palette.items():
+        dist = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2
+        if dist < best_dist:
+            best_dist = dist
+            best_name = name
+    return best_name
+
+
+def extract_dominant_colors(img: Image.Image, n_colors: int = 3) -> list[dict]:
+    """Extrait les couleurs dominantes au format attendu par main.py."""
     rgba = np.array(img.convert("RGBA").resize((100, 100)))
     mask = rgba[:, :, 3] > 128
     pixels = rgba[:, :, :3][mask]
@@ -49,8 +75,15 @@ def extract_dominant_colors(img: Image.Image, n_colors: int = 3) -> list[str]:
     kmeans.fit(pixels)
     centers = kmeans.cluster_centers_.astype(int)
 
-    return [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in centers]
-
+    results = []
+    seen = set()
+    for r, g, b in centers:
+        name = _rgb_to_name(int(r), int(g), int(b))
+        hex_code = f"#{r:02x}{g:02x}{b:02x}"
+        if name not in seen:
+            seen.add(name)
+            results.append({"name": name, "hex": hex_code})
+    return results
 
 def process_garment(input_path: str, output_dir: str = "processed", max_size: int = 800) -> dict:
     """Redimensionne, détoure (si clé API présente), extrait les couleurs et sauvegarde le PNG dans output_dir."""
@@ -77,5 +110,6 @@ def process_garment(input_path: str, output_dir: str = "processed", max_size: in
         "processed_path": str(out_path),
         "path": str(out_path),
         "filename": out_path.name,
-        "colors": colors,
+        "dominant_colors": colors,
+        "colors": [c["hex"] for c in colors],
     }
