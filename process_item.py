@@ -107,6 +107,7 @@ def process_garment(input_path: str, output_dir: str = "processed", max_size: in
     cutout_img.save(out_path, format="PNG", optimize=True)
 
     return {
+        "output": str(out_path),
         "processed_path": str(out_path),
         "path": str(out_path),
         "filename": out_path.name,
